@@ -1,0 +1,44 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Stores farmer profile information.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID" },
+        "name": { "type": "string" },
+        "location": { "type": "string" },
+        "farmSize": { "type": "string" },
+        "soilType": { "type": "string" },
+        "primaryCrop": { "type": "string" },
+        "email": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name"]
+    },
+    "YieldHistory": {
+      "title": "Yield History",
+      "description": "Stores historical yield data for farm performance analysis.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "crop": { "type": "string" },
+        "year": { "type": "number" },
+        "yield": { "type": "number" },
+        "area": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "crop", "year", "yield"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profile documents."
+    },
+    "/yields/{yieldId}": {
+      "schema": "YieldHistory",
+      "description": "Yield history records."
+    }
+  }
+}

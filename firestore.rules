@@ -1,0 +1,95 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: userId (Auth UID)
+    // Fields:
+    //   - uid: string (required)
+    //   - name: string (required, size < 100)
+    //   - location: string (size < 200)
+    //   - farmSize: string (size < 50)
+    //   - soilType: string (size < 50)
+    //   - primaryCrop: string (size < 50)
+    //   - email: string (isValidEmail)
+    //   - updatedAt: string (isValidDateString)
+    //
+    // Collection: yields
+    // Document ID: yieldId
+    // Fields:
+    //   - uid: string (required) - Owner UID
+    //   - crop: string (required, size < 50)
+    //   - year: number (required, positive)
+    //   - yield: number (required, positive)
+    //   - area: number (positive)
+    //   - createdAt: string (isValidDateString)
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "yash43406@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidDateString(dateStr) {
+      return dateStr is string &&
+        dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'name']) &&
+             data.uid is string &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             (!('email' in data) || isValidEmail(data.email)) &&
+             (!('location' in data) || (data.location is string && data.location.size() < 200));
+    }
+
+    function isValidYield(data) {
+      return data.keys().hasAll(['uid', 'crop', 'year', 'yield']) &&
+             data.uid is string &&
+             data.crop is string && data.crop.size() > 0 && data.crop.size() < 50 &&
+             data.year is number && data.year > 1900 && data.year < 2100 &&
+             data.yield is number && data.yield >= 0 &&
+             (!('area' in data) || (data.area is number && data.area >= 0));
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if isOwner(userId) && isValidUser(request.resource.data);
+    }
+
+    match /yields/{yieldId} {
+      allow read: if isAuthenticated() && (resource == null || resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && request.resource.data.uid == request.auth.uid && isValidYield(request.resource.data);
+      allow update: if isDocOwner() && isValidYield(request.resource.data) && request.resource.data.uid == resource.data.uid;
+      allow delete: if isDocOwner() || isAdmin();
+    }
+    
+    match /test/connection {
+      allow read: if true;
+    }
+  }
+}

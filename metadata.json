@@ -1,0 +1,9 @@
+{
+  "name": "AgroPulse.ai",
+  "description": "A comprehensive AI-driven agriculture platform for Indian farmers, featuring crop disease detection, market price prediction, satellite-based soil monitoring, and a multilingual voice assistant.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone",
+    "geolocation"
+  ]
+}
